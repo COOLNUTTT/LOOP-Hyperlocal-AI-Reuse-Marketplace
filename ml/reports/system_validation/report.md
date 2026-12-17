@@ -18,6 +18,6 @@
 
 ## 2. Throughput & Latency Benchmark
 
-- **p50 Pipeline Latency:** `0.116 ms`
-- **p95 Pipeline Latency:** `0.191 ms` (Target: `< 1000.0 ms`)
-- **Measured CPU Throughput:** `7804.0 pipelines/sec`
+- **p50 Pipeline Latency:** `0.212 ms`
+- **p95 Pipeline Latency:** `0.269 ms` (Target: `< 1000.0 ms`)
+- **Measured CPU Throughput:** `4448.2 pipelines/sec`

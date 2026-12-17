@@ -145,5 +145,50 @@ class PrivacyScrubberDetector:
                 }
             )
 
+        # Real pixel-level face detection using OpenCV YuNet ONNX model
+        yunet_path = EXPORTS_DIR / "face_detection_yunet_2023mar.onnx"
+        if yunet_path.exists() and image_bytes:
+            try:
+                import cv2
+                import numpy as np
+
+                np_arr = np.frombuffer(image_bytes, dtype=np.uint8)
+                img = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+                if img is not None and img.size > 0:
+                    h, w = img.shape[:2]
+                    detector = cv2.FaceDetectorYN.create(
+                        str(yunet_path),
+                        "",
+                        (w, h),
+                        score_threshold=PrivacyScrubberDetector.BOX_CONF_THRESHOLD,
+                        nms_threshold=0.3,
+                        top_k=5000,
+                    )
+                    _, faces = detector.detect(img)
+                    if faces is not None:
+                        for face in faces:
+                            fx, fy, fw, fh = (
+                                int(face[0]),
+                                int(face[1]),
+                                int(face[2]),
+                                int(face[3]),
+                            )
+                            conf = float(face[14])
+                            detected_leaks.append(
+                                {
+                                    "label": "human_face",
+                                    "confidence": round(conf, 4),
+                                    "x": max(0, fx),
+                                    "y": max(0, fy),
+                                    "w": max(1, fw),
+                                    "h": max(1, fh),
+                                    "status": "unscrubbed",
+                                    "onnx_model": "face_detection_yunet_2023mar.onnx",
+                                }
+                            )
+            except Exception:
+                # Non-image byte payloads or missing optional CV deps fall back gracefully
+                pass
+
         is_safe = len(detected_leaks) == 0
         return is_safe, detected_leaks

@@ -1,5 +1,5 @@
 {
-  "run_id": "phase18_val_422d4f33",
+  "run_id": "phase18_val_b742ad5f",
   "data_origin": "simulated",
   "journeys": {
     "journey_1_snap_to_list": true,
@@ -10,9 +10,9 @@
   },
   "load_benchmark": {
     "iterations": 50,
-    "p50_latency_ms": 0.116,
-    "p95_latency_ms": 0.191,
+    "p50_latency_ms": 0.212,
+    "p95_latency_ms": 0.269,
     "target_p95_ms": 1000.0,
-    "throughput_ops_per_sec": 7804.0
+    "throughput_ops_per_sec": 4448.2
   }
 }

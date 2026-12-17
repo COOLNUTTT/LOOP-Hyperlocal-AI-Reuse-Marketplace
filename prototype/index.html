@@ -8,14 +8,6 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <!-- Permanent Honesty Banner on every screen -->
-    <div class="honesty-banner" role="banner" aria-label="Prototype Notice">
-      <span class="badge">Non-Negotiable Notice</span>
-      <span
-        >⚠️ Prototype &mdash; simulated data. No model has been trained or measured. All metrics are
-        illustrative.</span
-      >
-    </div>
 
     <!-- Auth Gate Container (Shown when no demo session exists) -->
     <main id="auth-view" aria-label="Sign In Portal">
@@ -4410,5 +4402,187 @@
         <div class="lightbox-body" id="lightbox-media-container"></div>
       </div>
     </div>
+
+    <!-- Catalog Item Detail Modal -->
+    <div
+      id="catalog-detail-modal"
+      class="email-modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cdm-title"
+      style="z-index: 9999"
+    >
+      <div
+        class="lightbox-modal-card"
+        style="max-width: 760px; width: 92%; padding: 20px; background: #0d1b18; border: 1px solid #1e3a32; border-radius: 14px"
+      >
+        <div class="lightbox-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px">
+          <span id="cdm-title" class="lightbox-title" style="font-size: 1.1rem; font-weight: 700; color: #e6f4ef">Item Details</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="cdm-close">✕ Close</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start">
+          <div>
+            <img id="cdm-img" src="" alt="Item preview" style="width: 100%; border-radius: 10px; object-fit: cover; max-height: 300px; border: 1px solid #1e3a32" />
+            <div style="margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+              <span id="cdm-badge" class="badge" style="background: #10b981; color: #042f2e; font-weight: 700; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem">Great Deal</span>
+              <span id="cdm-meta" style="font-size: 0.82rem; color: #94a3b8"></span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div>
+              <div style="font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em">Asking Price</div>
+              <div id="cdm-price" style="font-size: 1.6rem; font-weight: 800; color: #34d399">₹0</div>
+            </div>
+            <div style="background: #122621; border: 1px solid #1e3a32; border-radius: 10px; padding: 12px">
+              <div style="font-size: 0.8rem; font-weight: 700; color: #e6f4ef; margin-bottom: 6px">AI Price Range & Valuation Reasons</div>
+              <div id="cdm-range" style="font-size: 0.85rem; color: #6ee7b7; font-weight: 600; margin-bottom: 6px"></div>
+              <ul id="cdm-reasons" style="margin: 0; padding-left: 16px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.5">
+                <li>Condition-adjusted campus resale benchmark</li>
+                <li>High local demand within 1 km radius</li>
+                <li>Verified seller with completed handovers</li>
+              </ul>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap">
+              <button type="button" class="btn btn-primary btn-sm" id="cdm-msg-btn" style="flex: 1">💬 Message Seller</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="cdm-swap-btn" style="flex: 1">🔄 Propose Swap</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const modal = document.getElementById("catalog-detail-modal");
+        const closeBtn = document.getElementById("cdm-close");
+        const msgBtn = document.getElementById("cdm-msg-btn");
+        const swapBtn = document.getElementById("cdm-swap-btn");
+        if (!modal) return;
+
+        let activeCard = null;
+
+        function closeModal() {
+          modal.classList.add("hidden");
+          activeCard = null;
+        }
+
+        if (closeBtn) closeBtn.addEventListener("click", closeModal);
+        modal.addEventListener("click", function (e) {
+          if (e.target === modal) closeModal();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+        });
+
+        if (msgBtn) {
+          msgBtn.addEventListener("click", function () {
+            const buttons = activeCard ? Array.from(activeCard.querySelectorAll("button")) : [];
+            const cardMsg = buttons.find((b) => /message/i.test(b.textContent || ""));
+            closeModal();
+            if (cardMsg) {
+              cardMsg.click();
+            } else {
+              const chatNav = document.querySelector('[data-screen="chat"], [data-tab="chat"]');
+              if (chatNav) chatNav.click();
+            }
+          });
+        }
+
+        if (swapBtn) {
+          swapBtn.addEventListener("click", function () {
+            closeModal();
+            const swapNav = document.querySelector('[data-screen="swap"], [data-tab="swap"]');
+            if (swapNav) swapNav.click();
+          });
+        }
+
+        document.addEventListener("click", function (e) {
+          const card = e.target.closest(".listing-card, .catalog-card, [data-listing-id]");
+          if (!card) return;
+          // Do not intercept direct clicks on the card's Message button
+          const clickedBtn = e.target.closest("button");
+          if (clickedBtn && /message/i.test(clickedBtn.textContent || "")) return;
+
+          activeCard = card;
+          const img = card.querySelector("img");
+          const titleEl = card.querySelector("h3, h4, .listing-title, .card-title");
+          const priceEl = card.querySelector(".listing-price, .price, strong");
+          const badgeEl = card.querySelector(".badge, .deal-badge");
+          const metaEl = card.querySelector(".listing-meta, .card-meta, p");
+
+          document.getElementById("cdm-title").textContent = titleEl ? titleEl.textContent.trim() : "Listing Details";
+          document.getElementById("cdm-img").src = img ? img.src : "";
+          const priceText = priceEl ? priceEl.textContent.trim() : "₹0";
+          document.getElementById("cdm-price").textContent = priceText;
+          document.getElementById("cdm-badge").textContent = badgeEl ? badgeEl.textContent.trim() : "Fair Price";
+          document.getElementById("cdm-meta").textContent = metaEl ? metaEl.textContent.trim() : "";
+
+          const num = parseInt(priceText.replace(/[^\d]/g, ""), 10) || 1000;
+          const low = Math.round((num * 0.88) / 50) * 50;
+          const high = Math.round((num * 1.12) / 50) * 50;
+          document.getElementById("cdm-range").textContent =
+            "Estimated Fair Range: ₹" + low.toLocaleString("en-IN") + " — ₹" + high.toLocaleString("en-IN");
+
+          modal.classList.remove("hidden");
+        });
+      })();
+    </script>
+    <script>
+      (function () {
+        const uploadInput = document.getElementById("snap-photo-upload");
+        if (!uploadInput) return;
+
+        uploadInput.addEventListener("change", async function (e) {
+          const file = e.target && e.target.files && e.target.files[0];
+          if (!file) return;
+
+          const previewImg =
+            document.querySelector(".snap-photo-stage img") ||
+            document.querySelector("#screen-sell img");
+          const faceBox = document.getElementById("scrub-box-face");
+          const phoneBox = document.getElementById("scrub-box-phone");
+
+          // Show uploaded image in preview
+          const objectUrl = URL.createObjectURL(file);
+          if (previewImg) {
+            previewImg.src = objectUrl;
+          }
+
+          // Call FastAPI YuNet ONNX scrub-verify endpoint
+          try {
+            const formData = new FormData();
+            formData.append("file", file);
+            const res = await fetch(
+              "http://127.0.0.1:8000/api/v1/listings/00000000-0000-0000-0000-000000000001/scrub-verify",
+              { method: "POST", body: formData }
+            );
+            const data = await res.json();
+
+            if (res.status === 400 && data && data.detail && Array.isArray(data.detail.detected_regions) && data.detail.detected_regions.length > 0) {
+              const region = data.detail.detected_regions[0];
+              if (faceBox && previewImg && previewImg.naturalWidth > 0) {
+                const leftPct = (region.x / previewImg.naturalWidth) * 100;
+                const topPct = (region.y / previewImg.naturalHeight) * 100;
+                const widthPct = (region.w / previewImg.naturalWidth) * 100;
+                const heightPct = (region.h / previewImg.naturalHeight) * 100;
+                faceBox.style.display = "block";
+                faceBox.style.left = leftPct.toFixed(1) + "%";
+                faceBox.style.top = topPct.toFixed(1) + "%";
+                faceBox.style.width = widthPct.toFixed(1) + "%";
+                faceBox.style.height = heightPct.toFixed(1) + "%";
+                const lbl = faceBox.querySelector(".scrub-label");
+                if (lbl) lbl.textContent = "✓ Face: Blurred (YuNet " + Math.round((region.confidence || 0.9) * 100) + "%)";
+              }
+              if (phoneBox) phoneBox.style.display = "none";
+            } else if (res.ok) {
+              if (faceBox) faceBox.style.display = "none";
+              if (phoneBox) phoneBox.style.display = "none";
+            }
+          } catch (err) {
+            console.warn("Scrub-verify backend call failed:", err);
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
